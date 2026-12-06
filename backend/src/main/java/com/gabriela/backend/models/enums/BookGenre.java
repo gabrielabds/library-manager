@@ -7,5 +7,4 @@ public enum BookGenre {
     HORROR,
     ADVENTURE,
     BIOGRAPHY
-
 }
