@@ -7,4 +7,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface BookRepository extends JpaRepository<BookEntity, Long> {
 
+    // verifica se existe livro cadastrado com o id do autor informado
+    boolean existsByAuthor_Id(Long authorId);
 }
