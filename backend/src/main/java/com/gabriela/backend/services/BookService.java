@@ -3,28 +3,80 @@ package com.gabriela.backend.services;
 import com.gabriela.backend.models.entities.AuthorEntity;
 import com.gabriela.backend.models.entities.BookEntity;
 import com.gabriela.backend.repositories.BookRepository;
+import com.gabriela.backend.repositories.LoanRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
 public class BookService {
 
     private final BookRepository bookRepository;
-    // reaproveita a validação de "autor não encontrado" que já existe no findById do AuthorService
+    private final LoanRepository loanRepository;
     private final AuthorService authorService;
 
-    // regra: um livro só pode ser cadastrado se o autor já existir
+    // regras: o autor precisa existir e o isbn, se informado, não pode estar repetido
     public BookEntity create(BookEntity book) {
-        Long authorId = book.getAuthor().getId();
+        book.setId(null);
+        AuthorEntity existingAuthor = findValidAuthor(book);
 
-        // lança exceção se o autor não existir, impedindo o cadastro do livro
-        AuthorEntity existingAuthor = authorService.findById(authorId);
+        if (book.getIsbn() != null && !book.getIsbn().isBlank() && bookRepository.existsByIsbn(book.getIsbn())) {
+            throw new IllegalStateException("Book cannot be created: this ISBN already exists");
+        }
 
         // substitui o autor "incompleto" (só com id) pelo autor completo do banco
         book.setAuthor(existingAuthor);
-
         return bookRepository.save(book);
+    }
 
+    public BookEntity findById(Long id) {
+        return bookRepository.findById(id).orElseThrow(() -> new RuntimeException("Book not found with id:" + id));
+    }
+
+    public List<BookEntity> findAll() {
+        return bookRepository.findAll();
+    }
+
+    public BookEntity update(Long id, BookEntity book) {
+        BookEntity existingBook = findById(id);
+
+        AuthorEntity existingAuthor = findValidAuthor(book);
+
+        if (book.getIsbn() != null && !book.getIsbn().isBlank() && bookRepository.existsByIsbnAndIdNot(book.getIsbn(), id)) {
+            throw new IllegalStateException("Book cannot be updated: this ISBN already exists");
+        }
+
+        existingBook.setTitle(book.getTitle());
+        existingBook.setPublicationYear(book.getPublicationYear());
+        existingBook.setDescription(book.getDescription());
+        existingBook.setIsbn(book.getIsbn());
+        existingBook.setGenre(book.getGenre());
+
+        // atualiza o autor do livro com base no autor que foi verificado anteriormente
+        existingBook.setAuthor(existingAuthor);
+
+        return bookRepository.save(existingBook);
+    }
+
+    // se o livro possuir empréstimo (ativo ou já devolvido) ele não pode ser deletado
+    public void delete(Long id) {
+        BookEntity existingBook = findById(id);
+
+        if (loanRepository.existsByBook_Id(id)) {
+            throw new IllegalStateException("Book cannot be deleted: there are loans linked to it");
+        }
+        bookRepository.delete(existingBook);
+    }
+
+    // reaproveita a validação de "autor não encontrado" que já existe no findById do AuthorService
+    private AuthorEntity findValidAuthor(BookEntity book) {
+        Long authorId = Optional.ofNullable(book.getAuthor())
+                .map(author -> author.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Author id is required"));
+        return authorService.findById(authorId);
     }
 }
+

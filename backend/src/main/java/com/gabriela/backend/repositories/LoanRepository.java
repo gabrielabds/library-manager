@@ -8,4 +8,7 @@ import org.springframework.stereotype.Repository;
 public interface LoanRepository extends JpaRepository<LoanEntity, Long> {
     // conte os empréstimos ativos onde o leitor é X e a data de devolução está vazia
     long countByReader_IdAndReturnDateIsNull(Long readerId);
+
+    // verifica se existe empréstimo (ativo ou já devolvido) com o id do livro informado
+    boolean existsByBook_Id(Long bookId);
 }
