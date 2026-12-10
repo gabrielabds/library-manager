@@ -11,4 +11,7 @@ public interface LoanRepository extends JpaRepository<LoanEntity, Long> {
 
     // verifica se existe empréstimo (ativo ou já devolvido) com o id do livro informado
     boolean existsByBook_Id(Long bookId);
+
+    // verifica se o leitor possui algum empréstimo ativo (ainda não devolvido)
+    boolean existsByReader_IdAndReturnDateIsNull(Long readerId);
 }
