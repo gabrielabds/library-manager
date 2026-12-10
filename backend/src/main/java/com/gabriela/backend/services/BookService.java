@@ -22,8 +22,9 @@ public class BookService {
     public BookEntity create(BookEntity book) {
         book.setId(null);
         AuthorEntity existingAuthor = findValidAuthor(book);
+        normalizeIsbn(book);
 
-        if (book.getIsbn() != null && !book.getIsbn().isBlank() && bookRepository.existsByIsbn(book.getIsbn())) {
+        if (book.getIsbn() != null && bookRepository.existsByIsbn(book.getIsbn())) {
             throw new IllegalStateException("Book cannot be created: this ISBN already exists");
         }
 
@@ -33,7 +34,7 @@ public class BookService {
     }
 
     public BookEntity findById(Long id) {
-        return bookRepository.findById(id).orElseThrow(() -> new RuntimeException("Book not found with id:" + id));
+        return bookRepository.findById(id).orElseThrow(() -> new RuntimeException("Book not found with id: " + id));
     }
 
     public List<BookEntity> findAll() {
@@ -44,8 +45,9 @@ public class BookService {
         BookEntity existingBook = findById(id);
 
         AuthorEntity existingAuthor = findValidAuthor(book);
+        normalizeIsbn(book);
 
-        if (book.getIsbn() != null && !book.getIsbn().isBlank() && bookRepository.existsByIsbnAndIdNot(book.getIsbn(), id)) {
+        if (book.getIsbn() != null && bookRepository.existsByIsbnAndIdNot(book.getIsbn(), id)) {
             throw new IllegalStateException("Book cannot be updated: this ISBN already exists");
         }
 
@@ -77,6 +79,14 @@ public class BookService {
                 .map(author -> author.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Author id is required"));
         return authorService.findById(authorId);
+    }
+
+    // isbn em branco vira null: o Postgres não considera null repetido no unique, mas "" sim
+    private void normalizeIsbn(BookEntity book) {
+        if (book.getIsbn() != null) {
+            String isbn = book.getIsbn().trim();
+            book.setIsbn(isbn.isEmpty() ? null : isbn);
+        }
     }
 }
 
