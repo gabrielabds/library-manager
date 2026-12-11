@@ -3,7 +3,7 @@ package com.gabriela.backend.services;
 import com.gabriela.backend.models.entities.AuthorEntity;
 import com.gabriela.backend.models.entities.BookEntity;
 import com.gabriela.backend.repositories.BookRepository;
-import com.gabriela.backend.repositories.LoanRepository;
+import com.gabriela.backend.repositories.ExemplaryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -15,8 +15,8 @@ import java.util.Optional;
 public class BookService {
 
     private final BookRepository bookRepository;
-    private final LoanRepository loanRepository;
     private final AuthorService authorService;
+    private final ExemplaryRepository exemplaryRepository;
 
     // regras: o autor precisa existir e o isbn, se informado, não pode estar repetido
     public BookEntity create(BookEntity book) {
@@ -63,12 +63,12 @@ public class BookService {
         return bookRepository.save(existingBook);
     }
 
-    // se o livro possuir empréstimo (ativo ou já devolvido) ele não pode ser deletado
+    // se o livro possuir exemplares (ativos ou inativos) ele não pode ser deletado
     public void delete(Long id) {
         BookEntity existingBook = findById(id);
 
-        if (loanRepository.existsByBook_Id(id)) {
-            throw new IllegalStateException("Book cannot be deleted: there are loans linked to it");
+        if (exemplaryRepository.existsByBook_Id(id)) {
+            throw new IllegalStateException("Book cannot be deleted: there are exemplaries linked to it");
         }
         bookRepository.delete(existingBook);
     }

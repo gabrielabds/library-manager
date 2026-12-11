@@ -22,8 +22,8 @@ public class LoanEntity {
     private ReaderEntity reader;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(nullable = false, name = "book_id")
-    private BookEntity book;
+    @JoinColumn(nullable = false, name = "exemplary_id")
+    private ExemplaryEntity exemplary;
 
     // se não informada, usa hoje; no máximo 3 dias no passado
     @Column(nullable = false, updatable = false)

@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Year;
+import java.util.List;
 
 @Entity
 @Table(name = "books")
@@ -39,4 +40,7 @@ public class BookEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(nullable = false)
     private AuthorEntity author;
+
+    @OneToMany(mappedBy = "book")
+    private List<ExemplaryEntity> exemplaries;
 }
